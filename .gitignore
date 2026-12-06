@@ -1,0 +1,55 @@
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Large reference datasets
+/data/
+
+# Experimental results and backups
+/outputs/
+/benchmarks/
+/checkpoints/
+/cache/
+
+# Previous application versions
+/app_v1_*.py
+/app_v2_0_before_*.py
+*_backup.py
+*_before_*.py
+*_checkpoint.py
+
+# Large genomic files
+*.fa
+*.fasta
+*.fna
+*.fai
+*.gff
+*.gff3
+*.gtf
+*.gz
+*.zip
+
+# Confidential information
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.log

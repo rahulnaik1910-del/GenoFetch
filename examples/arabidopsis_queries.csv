@@ -1,0 +1,4 @@
+query_id,chromosome,start,end
+Q1,1,10000,19000
+Q2,2,1000,3000
+Q3,3,25000,30000

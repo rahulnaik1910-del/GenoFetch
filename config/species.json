@@ -1,0 +1,20 @@
+{
+    "arabidopsis": {
+        "name": "Arabidopsis thaliana",
+        "assembly": "TAIR10",
+        "fasta": "data/arabidopsis_TAIR10.fa",
+        "gff": "data/arabidopsis_TAIR10.gff3"
+    },
+    "escherichia_coli_asm584v2": {
+        "name": "Escherichia coli",
+        "assembly": "ASM584v2",
+        "fasta": "data/genomes/escherichia_coli_asm584v2/genome.fa",
+        "gff": "data/genomes/escherichia_coli_asm584v2/annotations.gff3"
+    },
+    "saccharomyces_cerevisiae_r64": {
+        "name": "Saccharomyces cerevisiae",
+        "assembly": "R64",
+        "fasta": "data/genomes/saccharomyces_cerevisiae_r64/genome.fa",
+        "gff": "data/genomes/saccharomyces_cerevisiae_r64/annotations.gff3"
+    }
+}

@@ -14,7 +14,8 @@ FEATURES = {
     "three_prime_UTR"
 }
 
-CACHE_DIR = Path("cache/annotation_profiles")
+from genofetch_paths import HOME
+CACHE_DIR = HOME / "cache/annotation_profiles"
 
 
 

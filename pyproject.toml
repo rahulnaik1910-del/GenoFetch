@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genofetch"
+version = "2.1.0rc1"
+description = "Coordinate-based genomic sequence and annotation extraction"
+requires-python = ">=3.10"
+dependencies = ["pyfaidx==0.9.2.3", "intervaltree==3.2.1", "matplotlib==3.11.2", "pillow==13.0.0"]
+
+[project.scripts]
+genofetch = "genofetch_cli_v21_visualization:main"
+
+[tool.setuptools]
+py-modules = ["adaptive_engine_v20", "annotation_engine_v21", "annotation_profile_v20", "csv_validator_v21", "gene_visualizer_adaptive_v21", "genofetch_cli_v21_visualization", "genofetch_core_v20", "genofetch_paths", "output_manager_v21", "query_validation_v20", "reference_registry_v21", "sequence_engine_v21"]

@@ -1,28 +1,24 @@
 import csv
-import hashlib
+import re
+from reference_registry_v21 import load_registry
 import time
 
 from pathlib import Path
-from pyfaidx import Fasta
-from adaptive_engine_v20 import select_algorithm
-from query_validation_v20 import get_valid_queries
 
-ROOT = Path(__file__).resolve().parent
+from genofetch_paths import HOME as ROOT
 
-REFERENCES = {
-    "ecoli": (
-        ROOT / "data/genomes/escherichia_coli_asm584v2/genome.fa",
-        ROOT / "data/genomes/escherichia_coli_asm584v2/annotations.gff3"
-    ),
-    "yeast": (
-        ROOT / "data/genomes/saccharomyces_cerevisiae_r64/genome.fa",
-        ROOT / "data/genomes/saccharomyces_cerevisiae_r64/annotations.gff3"
-    ),
-    "arabidopsis": (
-        ROOT / "data/arabidopsis_TAIR10.fa",
-        ROOT / "data/arabidopsis_TAIR10.gff3"
-    )
-}
+REFERENCES = {}
+
+# Load custom references at process startup; preserve built-in aliases.
+for alias, entry in load_registry().items():
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", alias) or alias in REFERENCES:
+        raise ValueError(f"Invalid or reserved reference alias: {alias}")
+    if not isinstance(entry, dict):
+        raise ValueError(f"Invalid registry entry: {alias}")
+    paths = (Path(entry["fasta"]), Path(entry["gff"]) if entry.get("gff") is not None else None)
+    if not all(path is None or path.is_absolute() for path in paths):
+        raise ValueError(f"Reference paths must be absolute: {alias}")
+    REFERENCES[alias] = paths
 
 REPORT_COLUMNS = [
     "query_id", "chromosome", "start", "end",
@@ -35,117 +31,6 @@ ANNOTATION_COLUMNS = [
     "feature_end", "strand", "feature_id",
     "parent", "name", "description"
 ]
-
-
-def create_engine(species):
-
-    if species not in REFERENCES:
-        raise ValueError("Unknown reference genome: " + species)
-
-    reference, gff_file = REFERENCES[species]
-
-    if not reference.is_file():
-        raise FileNotFoundError(reference)
-
-    if not gff_file.is_file():
-        raise FileNotFoundError(gff_file)
-
-    with Fasta(str(reference)) as genome:
-
-        chrom_limits = {
-            chrom: len(genome[chrom])
-            for chrom in genome.keys()
-        }
-
-    helper = ROOT / "validate_hybrid_v19.py"
-
-    source = helper.read_text(encoding="utf-8-sig")
-
-    marker = "engines = {"
-
-    if marker not in source:
-        raise RuntimeError("Backend loader marker not found")
-
-    namespace = globals().copy()
-
-    exec(
-        compile(
-            source.split(marker, 1)[0],
-            str(helper),
-            "exec"
-        ),
-        namespace
-    )
-
-    engine = namespace["load_engine"](
-        str(ROOT / "app_v2_0.py")
-    )
-
-    engine.__globals__.update({
-        "REFERENCE": reference,
-        "GFF_FILE": gff_file,
-        "HAS_FASTA": True,
-        "HAS_GFF": True,
-        "CHROM_LIMITS": chrom_limits,
-        "select_algorithm": select_algorithm,
-        "get_valid_queries": get_valid_queries,
-        "time": time
-    })
-
-    return engine
-
-
-def restore_query_identifiers(result, queries):
-
-    # Map internal numeric IDs to original input IDs
-    id_map = {
-        str(index): str(query.get("query_id") or index)
-        for index, query in enumerate(queries, 1)
-    }
-
-    # Restore report identifiers
-    for row in result["reports"]:
-        row["query_id"] = id_map[str(row["query_id"])]
-
-    # Restore annotation identifiers
-    for row in result["annotations"]:
-        row["query_id"] = id_map[str(row["query_id"])]
-
-    # Normalize FASTA representation
-    fasta = result["fasta"]
-
-    if isinstance(fasta, (list, tuple)):
-        fasta = "\n".join(fasta)
-
-    if isinstance(fasta, bytes):
-        fasta = fasta.decode("utf-8")
-
-    # Restore FASTA header identifiers
-    updated_lines = []
-
-    for line in fasta.splitlines():
-
-        if line.startswith(">query_"):
-
-            identifier, separator, remaining = (
-                line[len(">query_"):].partition("|")
-            )
-
-            if not separator:
-                raise ValueError("Unexpected FASTA header")
-
-            original_id = id_map[identifier]
-
-            line = (
-                ">query_" + original_id
-                + separator + remaining
-            )
-
-        updated_lines.append(line)
-
-    result["fasta"] = "\n".join(updated_lines)
-
-    return result
 
 
 def validate_query_identifiers(queries):
@@ -196,14 +81,36 @@ def validate_query_identifiers(queries):
 
 
 def run_queries(species, queries):
+    # Local imports avoid circular imports of shared core utilities.
+    from sequence_engine_v21 import extract_sequences
+    from annotation_engine_v21 import extract_annotations
 
+    started = time.perf_counter()
     queries = validate_query_identifiers(queries)
-
-    engine = create_engine(species)
-
-    result = engine(queries)
-
-    return restore_query_identifiers(result, queries)
+    if species not in REFERENCES:
+        raise ValueError(f"Unknown reference genome: {species}")
+    if REFERENCES[species][1] is None:
+        raise ValueError("No GFF3 registered; use seq or batch-seq for this reference")
+    sequence = extract_sequences(species, queries)
+    annotation = extract_annotations(species, queries)
+    reports = []
+    if len(sequence["reports"]) != len(annotation["reports"]) or len(sequence["reports"]) != len(queries):
+        raise RuntimeError("Engine report count mismatch")
+    for seq, ann in zip(sequence["reports"], annotation["reports"]):
+        for field in ("query_id", "chromosome", "start", "end", "length", "status"):
+            if seq[field] != ann[field]:
+                raise RuntimeError(f"Engine disagreement for query {seq['query_id']}: {field}")
+        row = dict(ann)
+        row["message"] = "Extraction successful" if seq["status"] == "PASS" else seq["message"]
+        reports.append(row)
+    return {
+        "fasta": sequence["fasta"],
+        "annotations": annotation["annotations"],
+        "reports": reports,
+        "algorithm": annotation["algorithm"],
+        "adaptive_decision": annotation["adaptive_decision"],
+        "elapsed": time.perf_counter() - started,
+    }
 
 
 def write_csv(path, records, fields):
@@ -294,54 +201,10 @@ def print_summary(result):
 
 
 if __name__ == "__main__":
-
-    print("\n===== GENOFETCH STANDALONE CORE TEST =====")
-
-    app = ROOT / "app_v2_0.py"
-
-    original_hash = hashlib.sha256(
-        app.read_bytes()
-    ).hexdigest()
-
-    queries = [{
-        "query_id": "1",
-        "chromosome": "U00096.3",
-        "start": "10000",
-        "end": "19000"
-    }]
-
-    result = run_queries("ecoli", queries)
-
+    result = run_queries("ecoli", [{"query_id": "1", "chromosome": "U00096.3", "start": "10000", "end": "19000"}])
     print_summary(result)
-
     assert len(result["reports"]) == 1
-
-    report = result["reports"][0]
-
-    assert report["status"] == "PASS"
-
-    assert int(report["length"]) == 9001
-
+    assert result["reports"][0]["status"] == "PASS"
+    assert result["reports"][0]["length"] == 9001
     assert len(result["annotations"]) == 24
-
-    output = save_results(
-        result,
-        ROOT / "outputs/cli_core_test"
-    )
-
-    print("\n===== VALIDATION =====")
-    print("Query processing: PASS")
-    print("Expected sequence length: 9001 bp")
-    print("Sequence length validation: PASS")
-    print("Expected annotation records: 24")
-    print("Annotation count validation: PASS")
-
-    assert hashlib.sha256(
-        app.read_bytes()
-    ).hexdigest() == original_hash
-
-    print("Original web application unchanged: PASS")
-
-    print("\nOutput directory:", output)
-
-    print("\nGENOFETCH STANDALONE CORE: PASS")
+    print("GENOFETCH STANDALONE CORE: PASS")

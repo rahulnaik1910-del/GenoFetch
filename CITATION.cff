@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "GenoFetch: Coordinate-based genomic sequence and annotation extraction"
+type: software
+authors:
+  - family-names: Naik
+    given-names: Rahul
+version: "2.1.0rc1"

@@ -8,11 +8,51 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="GenoFetch v2.1 ? Genomic Extraction Portal",
-    page_icon="??",
+    page_title="GenoFetch v2.1 - Genomic Extraction Portal",
+    page_icon="🧬",
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+
+def run_genofetch(args):
+    cmd = [sys.executable, "-m", "genofetch_cli_v21_visualization", *args]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    output_dir = None
+    match = re.search(r"Output directory:\s*(.+)", proc.stdout)
+    if match:
+        output_dir = Path(match.group(1).strip())
+    return proc.returncode, proc.stdout, proc.stderr, output_dir
+
+
+@st.cache_resource
+def ensure_demo_genome_registered():
+    repo_dir = Path(__file__).resolve().parent
+    examples_dir = repo_dir / "examples"
+    fasta_file = examples_dir / "demo_genome.fa"
+    gff_file = examples_dir / "demo_genome.gff3"
+
+    if not fasta_file.exists():
+        return False
+
+    cmd = [
+        "register",
+        "demo-genome",
+        "--fasta",
+        str(fasta_file),
+        "--species",
+        "Demo Organism",
+        "--assembly",
+        "demo-v1",
+    ]
+    if gff_file.exists():
+        cmd.extend(["--gff", str(gff_file)])
+
+    code, _, _, _ = run_genofetch(cmd)
+    return code == 0
+
+
+ensure_demo_genome_registered()
 
 # Subtle adaptive CSS that respects both Light & Dark Streamlit themes
 st.markdown(
@@ -80,16 +120,6 @@ st.markdown(
 GENOMES = ["demo-fasta", "demo-genome", "ecoli"]
 
 
-def run_genofetch(args):
-    cmd = [sys.executable, "-m", "genofetch_cli_v21_visualization", *args]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    output_dir = None
-    match = re.search(r"Output directory:\s*(.+)", proc.stdout)
-    if match:
-        output_dir = Path(match.group(1).strip())
-    return proc.returncode, proc.stdout, proc.stderr, output_dir
-
-
 def parse_metrics(stdout: str):
     metrics = {}
     for key, pattern in [
@@ -126,7 +156,7 @@ def colorize_dna(seq: str, max_len: int = 1200):
         for ch in snippet
     )
     if len(seq) > max_len:
-        html += f' <span style="opacity:0.65;">? (+{len(seq) - max_len:,} bp truncated in preview)</span>'
+        html += f' <span style="opacity:0.65;">... (+{len(seq) - max_len:,} bp truncated in preview)</span>'
     return f'<div class="dna-box">{html}</div>'
 
 
@@ -175,7 +205,7 @@ def show_outputs(output_dir: Path, stdout: str):
             )
             with dcols[idx % len(dcols)]:
                 st.download_button(
-                    label=f"? {f.name}",
+                    label=f"⬇ {f.name}",
                     data=data,
                     file_name=f.name,
                     mime=mime,
@@ -404,7 +434,7 @@ with tab_history:
             dirs = sorted([d for d in out_root.iterdir() if d.is_dir()], key=lambda p: p.stat().st_mtime, reverse=True)[:10]
             for d in dirs:
                 files = ", ".join(f.name for f in d.iterdir())
-                st.markdown(f"- **`{d.name}`** ? {files}")
+                st.markdown(f"- **`{d.name}`** — {files}")
         else:
             st.info("No previous runs found yet.")
 
@@ -415,7 +445,7 @@ with tab_about:
         st.markdown("#### Why GenoFetch?")
         st.write(
             "Instead of downloading entire chromosomes, GenoFetch extracts exact coordinate windows "
-            "using indexed FASTA retrieval and adaptive IntervalTree annotation queries?keeping both "
+            "using indexed FASTA retrieval and adaptive IntervalTree annotation queries—keeping both "
             "CLI pipelines and browser workflows fast and reproducible."
         )
     with c2:
@@ -432,4 +462,4 @@ with tab_about:
     if cff.exists():
         st.markdown("#### Cite This Tool (`CITATION.cff`)")
         st.code(cff.read_text(encoding="utf-8"), language="yaml")
-
+        

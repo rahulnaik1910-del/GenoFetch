@@ -1,0 +1,5 @@
+##gff-version 3
+chr1	GenoFetch	gene	1	100	.	+	.	ID=gene1;Name=DEMO1
+chr1	GenoFetch	mRNA	1	100	.	+	.	ID=mrna1;Parent=gene1
+chr1	GenoFetch	exon	1	40	.	+	.	ID=exon1;Parent=mrna1
+chr1	GenoFetch	exon	61	100	.	+	.	ID=exon2;Parent=mrna1

@@ -67,7 +67,6 @@ def get_registered_genomes():
 
 
 def get_fasta_chrom_lengths(fasta_path: str | None):
-    """Parse chromosome IDs and exact lengths from a FASTA file."""
     if not fasta_path:
         return {}
     p = Path(fasta_path)
@@ -97,7 +96,7 @@ def get_fasta_chrom_lengths(fasta_path: str | None):
 
 
 def ensure_demo_genome_registered():
-    """Thread-safe, idempotent demo-genome registration with live registry verification."""
+    """Thread-safe, idempotent demo-genome registration with live verification."""
     with _REGISTER_LOCK:
         genomes, _ = get_registered_genomes()
         if any(g["name"] == DEMO_GENOME_ID and g["has_fasta"] for g in genomes):
@@ -128,7 +127,6 @@ def ensure_demo_genome_registered():
         if code != 0:
             return False, (err or out or f"Exit code {code}").strip()
 
-        # Verify registration actually succeeded in the live registry
         genomes_after, _ = get_registered_genomes()
         if any(g["name"] == DEMO_GENOME_ID and g["has_fasta"] for g in genomes_after):
             return True, ""
@@ -155,32 +153,220 @@ def record_run(genome: str, region: str, operation: str, status: str, output_dir
     )
 
 
-# Adaptive CSS preserving the current dark teal theme
+# ─────────────────────────────────────────────────────────────────────────────
+# Custom Design System (inspired by GenoFetch Dashboard mockup)
+# ─────────────────────────────────────────────────────────────────────────────
 st.markdown(
     """
     <style>
-        .block-container { max-width: 1200px; padding-top: 1.5rem; }
-        .hero-box {
-            background: linear-gradient(135deg, #0F172A 0%, #0F766E 60%, #14B8A6 100%);
-            padding: 1.75rem 2.0rem;
-            border-radius: 16px;
-            color: #FFFFFF;
-            margin-bottom: 1.25rem;
-            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+        /* Layout & base background */
+        .block-container {
+            max-width: 1240px;
+            padding-top: 1.4rem;
+            padding-bottom: 2rem;
         }
-        .hero-badge {
-            display: inline-block;
-            background: rgba(255, 255, 255, 0.18);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            padding: 0.2rem 0.7rem;
-            border-radius: 999px;
-            font-size: 0.76rem;
+
+        /* Deep Navy-Teal Sidebar */
+        [data-testid="stSidebar"] {
+            background: linear-gradient(180deg, #052028 0%, #072F39 68%, #0A3E4A 100%);
+            border-right: 1px solid rgba(20, 184, 166, 0.22);
+        }
+        [data-testid="stSidebar"] * {
+            color: #E2F1F3 !important;
+        }
+        [data-testid="stSidebar"] .stDownloadButton button {
+            background: rgba(13, 148, 136, 0.22) !important;
+            border: 1px solid rgba(45, 212, 191, 0.45) !important;
+            color: #F0FDFA !important;
+            border-radius: 10px !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stSidebar"] .stDownloadButton button:hover {
+            background: #0D9488 !important;
+            border-color: #2DD4BF !important;
+        }
+        .sidebar-brand {
+            text-align: center;
+            padding: 0.25rem 0 0.75rem 0;
+        }
+        .sidebar-brand-title {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: #FFFFFF !important;
+            margin: 0.2rem 0 0 0;
+            letter-spacing: -0.02em;
+        }
+        .sidebar-brand-sub {
+            font-size: 0.78rem;
+            color: #5EEAD4 !important;
             font-weight: 600;
             letter-spacing: 0.04em;
-            margin-bottom: 0.5rem;
+            margin-top: 0.15rem;
         }
-        .hero-title { font-size: 2.05rem; font-weight: 800; margin: 0; line-height: 1.15; }
-        .hero-sub { font-size: 0.97rem; color: #E2E8F0; margin-top: 0.4rem; max-width: 780px; }
+        .sidebar-highlights {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(94, 234, 212, 0.22);
+            border-radius: 12px;
+            padding: 0.85rem 0.95rem;
+            margin: 0.65rem 0 0.85rem 0;
+            font-size: 0.83rem;
+            line-height: 1.55;
+        }
+        .sidebar-highlights-title {
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: #FFFFFF !important;
+            margin-bottom: 0.45rem;
+        }
+        .sidebar-check {
+            display: flex;
+            gap: 0.45rem;
+            align-items: flex-start;
+            margin-bottom: 0.35rem;
+            color: #CCFBF1 !important;
+        }
+        .sidebar-check-icon {
+            color: #2DD4BF !important;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+        .sidebar-repo-link {
+            display: inline-block;
+            margin-top: 0.35rem;
+            padding: 0.45rem 0.85rem;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #FFFFFF !important;
+            text-decoration: none !important;
+            font-size: 0.82rem;
+            font-weight: 600;
+            width: 100%;
+            text-align: center;
+        }
+        .sidebar-repo-link:hover {
+            background: rgba(20, 184, 166, 0.28);
+            border-color: #2DD4BF;
+        }
+
+        /* Ice-Teal Hero Banner with SVG DNA Helix */
+        .hero-banner {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(110deg, #F0FDFA 0%, #E0F7F5 52%, #C9F0EC 100%);
+            border: 1px solid rgba(13, 148, 136, 0.18);
+            border-radius: 18px;
+            padding: 1.85rem 2.2rem;
+            margin-bottom: 1.15rem;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            border-left: 4px solid #0D9488;
+            padding-left: 1.2rem;
+            max-width: 620px;
+        }
+        .hero-title {
+            font-size: 2.35rem;
+            font-weight: 800;
+            color: #0B1F2E;
+            margin: 0;
+            line-height: 1.12;
+            letter-spacing: -0.025em;
+        }
+        .hero-ver {
+            color: #0D9488;
+            font-weight: 800;
+        }
+        .hero-sub {
+            font-size: 0.99rem;
+            color: #1E3A4C;
+            margin-top: 0.45rem;
+            line-height: 1.48;
+        }
+        .hero-svg {
+            position: absolute;
+            right: -10px;
+            top: -12px;
+            width: 390px;
+            height: 175px;
+            z-index: 1;
+            opacity: 0.92;
+            pointer-events: none;
+        }
+
+        /* Pill-Style Tabs */
+        button[data-baseweb="tab"] {
+            border-radius: 10px !important;
+            padding: 0.45rem 1.05rem !important;
+            font-weight: 600 !important;
+            font-size: 0.89rem !important;
+            margin-right: 0.3rem !important;
+            transition: all 0.15s ease;
+        }
+        button[data-baseweb="tab"][aria-selected="true"] {
+            background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%) !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
+        }
+        div[data-baseweb="tab-highlight"] {
+            display: none !important;
+        }
+        div[data-baseweb="tab-list"] {
+            gap: 0.25rem;
+            border-bottom: none !important;
+            margin-bottom: 0.65rem;
+        }
+
+        /* Right-side Visual Status Card on Single Region */
+        .stage-side-card {
+            background: linear-gradient(160deg, #F0FDFA 0%, #E6FFFA 100%);
+            border: 1px solid rgba(13, 148, 136, 0.22);
+            border-radius: 16px;
+            padding: 1.2rem 1.25rem;
+            height: 100%;
+            text-align: center;
+        }
+        .stage-stat-row {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px dashed rgba(13, 148, 136, 0.25);
+            padding: 0.42rem 0;
+            font-size: 0.85rem;
+            color: #0F2933;
+        }
+        .stage-stat-row:last-child { border-bottom: none; }
+        .stage-stat-val { font-weight: 700; color: #0F766E; }
+
+        /* Feature cards row */
+        .feat-card {
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 14px;
+            padding: 1.05rem 1.15rem;
+            display: flex;
+            gap: 0.85rem;
+            align-items: flex-start;
+            background: rgba(255, 255, 255, 0.55);
+            height: 100%;
+            margin-top: 0.9rem;
+        }
+        .feat-icon {
+            font-size: 1.4rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #CCFBF1;
+            color: #0F766E;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .feat-title { font-weight: 700; font-size: 0.95rem; margin: 0; color: #0F172A; }
+        .feat-desc { font-size: 0.83rem; opacity: 0.78; margin: 0.2rem 0 0 0; line-height: 1.4; color: #334155; }
+
+        /* Sequence Preview & Pills */
         .dna-box {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.88rem;
@@ -218,7 +404,7 @@ st.markdown(
         }
         .genome-card {
             border: 1px solid rgba(148, 163, 184, 0.35);
-            border-left: 4px solid #0F766E;
+            border-left: 4px solid #0D9488;
             border-radius: 12px;
             padding: 0.95rem 1.2rem;
             margin-bottom: 0.8rem;
@@ -389,18 +575,27 @@ genome_map = {g["name"]: g for g in registered_genomes}
 genome_names = [g["name"] for g in registered_genomes] or [DEMO_GENOME_ID]
 gff_genome_names = [g["name"] for g in registered_genomes if g["has_gff"]] or genome_names
 
-# Sidebar (tightened spacing)
+# ─────────────────────────────────────────────────────────────────────────────
+# Deep Navy-Teal Sidebar
+# ─────────────────────────────────────────────────────────────────────────────
 with st.sidebar:
-    st.markdown("### 🧬 GenoFetch v2.1")
-    st.caption("Switch Light / Dark mode from the top-right **⋮** menu.")
-    st.markdown("**Engine Highlights**")
     st.markdown(
-        "- **GFF3-independent** FASTA extraction\n"
-        "- **Adaptive indexing** (Linear / IntervalTree)\n"
-        "- **Batch cap:** Max **100** queries/run\n"
-        "- **Separate outputs:** FASTA, CSV & PNG"
+        """
+        <div class="sidebar-brand">
+            <div style="font-size:2.3rem;line-height:1;">🧬</div>
+            <div class="sidebar-brand-title">GenoFetch</div>
+            <div class="sidebar-brand-sub">v2.1 • Extract • Visualize • Explore</div>
+        </div>
+        <div class="sidebar-highlights">
+            <div class="sidebar-highlights-title">Engine Highlights</div>
+            <div class="sidebar-check"><span class="sidebar-check-icon">✔</span><span>GFF3-independent FASTA extraction</span></div>
+            <div class="sidebar-check"><span class="sidebar-check-icon">✔</span><span>Adaptive indexing (Linear / IntervalTree)</span></div>
+            <div class="sidebar-check"><span class="sidebar-check-icon">✔</span><span>Batch cap: Max 100 queries/run</span></div>
+            <div class="sidebar-check"><span class="sidebar-check-icon">✔</span><span>Separate FASTA, CSV &amp; PNG</span></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
-    st.markdown("**Quick Test CSV**")
     sample_csv = "chromosome,start,end\nchr1,1,100\nchr1,1,50\n"
     st.download_button(
         label="📄 Download Sample Batch CSV",
@@ -409,18 +604,46 @@ with st.sidebar:
         mime="text/csv",
         width="stretch",
     )
-    st.markdown(f"[🔗 GitHub Repository]({GITHUB_REPO_URL})")
-    st.caption("Version `2.1.0rc1` • CLI + Web Portal")
+    st.markdown(
+        f"""
+        <a class="sidebar-repo-link" href="{GITHUB_REPO_URL}" target="_blank">
+            GitHub Repository ↗
+        </a>
+        <div style="text-align:center;font-size:0.74rem;opacity:0.65;margin-top:0.65rem;">
+            Version 2.1.0rc1 • CLI + Web Portal<br>
+            Tip: Switch Light / Dark via top-right ⋮
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-# Hero Banner
+# ─────────────────────────────────────────────────────────────────────────────
+# Hero Banner (Ice-Teal with Vector DNA Double Helix)
+# ─────────────────────────────────────────────────────────────────────────────
 st.markdown(
     """
-    <div class="hero-box">
-        <div class="hero-badge">v2.1.0rc1 • CLI + WEB PORTAL</div>
-        <div class="hero-title">🧬 GenoFetch Genomic Portal</div>
-        <div class="hero-sub">
-            Fast, coordinate-based DNA sequence extraction, annotation lookup, and gene structure plotting—built for students, educators, and bioinformatics researchers.
+    <div class="hero-banner">
+        <div class="hero-content">
+            <div class="hero-title">GenoFetch <span class="hero-ver">v2.1</span></div>
+            <div class="hero-sub">
+                A modern bioinformatics tool for coordinate-based genome sequence extraction,
+                annotation lookup, and gene structure visualization.
+            </div>
         </div>
+        <svg class="hero-svg" viewBox="0 0 420 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="340" cy="115" r="78" fill="#5EEAD4" fill-opacity="0.22"/>
+            <circle cx="255" cy="40" r="34" fill="#99F6E4" fill-opacity="0.30"/>
+            <path d="M60 155 C120 30, 190 150, 260 40 C310 -15, 370 110, 415 25" stroke="#0D9488" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+            <path d="M60 35 C120 160, 190 40, 260 150 C310 195, 370 50, 415 135" stroke="#14B8A6" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+            <line x1="90" y1="78" x2="90" y2="112" stroke="#0F766E" stroke-width="3.5" opacity="0.45"/>
+            <line x1="125" y1="86" x2="125" y2="105" stroke="#0F766E" stroke-width="3.5" opacity="0.45"/>
+            <line x1="165" y1="90" x2="165" y2="108" stroke="#0F766E" stroke-width="3.5" opacity="0.45"/>
+            <line x1="205" y1="82" x2="205" y2="116" stroke="#0F766E" stroke-width="3.5" opacity="0.45"/>
+            <line x1="245" y1="58" x2="245" y2="126" stroke="#0F766E" stroke-width="3.5" opacity="0.45"/>
+            <line x1="290" y1="36" x2="290" y2="132" stroke="#0F766E" stroke-width="3.5" opacity="0.45"/>
+            <line x1="335" y1="48" x2="335" y2="120" stroke="#0F766E" stroke-width="3.5" opacity="0.45"/>
+            <line x1="378" y1="62" x2="378" y2="112" stroke="#0F766E" stroke-width="3.5" opacity="0.45"/>
+        </svg>
     </div>
     """,
     unsafe_allow_html=True,
@@ -429,70 +652,94 @@ st.markdown(
 if not demo_ok:
     st.warning(f"Demo genome auto-registration could not be confirmed: {demo_err}")
 
-# Tabs
+# ─────────────────────────────────────────────────────────────────────────────
+# Pill Navigation Tabs
+# ─────────────────────────────────────────────────────────────────────────────
 tab_single, tab_batch, tab_plot, tab_genomes, tab_history, tab_about = st.tabs([
     "🔍 Single Region",
-    "📦 Batch CSV (Max 100)",
+    "📄 Batch CSV (Max 100)",
     "📊 Gene Plot",
-    "🗂 Genomes",
+    "🗄 Genomes",
     "🕒 Recent Runs",
     "ℹ About & Citation",
 ])
 
-# 1. Single Region
+# 1. Single Region (2-column mockup layout + live status side card)
 with tab_single:
-    with st.container(border=True):
-        st.markdown("#### Extract a Specific Genomic Region")
-        c1, c2, c3, c4 = st.columns([1.3, 1.2, 1, 1])
-        genome = c1.selectbox("Reference Genome", genome_names, index=0, key="s_genome")
+    col_form, col_side = st.columns([2.25, 1])
 
-        sel_info = genome_map.get(genome, {})
-        chrom_lengths = get_fasta_chrom_lengths(sel_info.get("fasta_path"))
-        chrom_options = list(chrom_lengths.keys()) if chrom_lengths else ["chr1"]
-        chrom = c2.selectbox("Chromosome", chrom_options, key="s_chrom")
-        max_len = chrom_lengths.get(chrom)
+    with col_form:
+        with st.container(border=True):
+            st.markdown("#### 🔍 Extract a Specific Genomic Region")
+            c1, c2, c3, c4 = st.columns([1.3, 1.1, 1, 1])
+            genome = c1.selectbox("Genome", genome_names, index=0, key="s_genome")
 
-        start = c3.number_input("Start Position", min_value=1, value=1, step=1, key="s_start")
-        default_end = min(100, max_len) if max_len else 100
-        end = c4.number_input(
-            "End Position",
-            min_value=1,
-            max_value=int(max_len) if max_len else None,
-            value=int(default_end),
-            step=1,
-            key="s_end",
-        )
+            sel_info = genome_map.get(genome, {})
+            chrom_lengths = get_fasta_chrom_lengths(sel_info.get("fasta_path"))
+            chrom_options = list(chrom_lengths.keys()) if chrom_lengths else ["chr1"]
+            chrom = c2.selectbox("Chromosome", chrom_options, key="s_chrom")
+            max_len = chrom_lengths.get(chrom)
 
-        if max_len:
-            st.info(f"ℹ️ Coordinates are **1-based and inclusive**. Reference length of **`{chrom}`**: **{max_len:,} bp**.")
-        else:
-            st.info("ℹ️ Coordinates are **1-based and inclusive** (Start ≥ 1, End ≥ Start).")
-
-        validation_error = None
-        if start < 1:
-            validation_error = "Start coordinate must be at least 1."
-        elif start > end:
-            validation_error = "End coordinate must be greater than or equal to Start coordinate."
-        elif max_len and end > max_len:
-            validation_error = f"End coordinate ({end:,}) exceeds `{chrom}` length ({max_len:,} bp)."
-
-        if validation_error:
-            st.error(validation_error)
-
-        mode = st.radio(
-            "Extraction Mode",
-            ["Sequence only (seq)", "Annotation only (ann)"],
-            horizontal=True,
-        )
-        if "ann" in mode and sel_info and not sel_info.get("has_gff"):
-            st.warning(
-                f"No GFF3 annotation file is registered for `{genome}`. "
-                "Sequence extraction (`seq`) works independently without GFF3."
+            start = c3.number_input("Start Position", min_value=1, value=1, step=1, key="s_start")
+            default_end = min(100, max_len) if max_len else 100
+            end = c4.number_input(
+                "End Position",
+                min_value=1,
+                max_value=int(max_len) if max_len else None,
+                value=int(default_end),
+                step=1,
+                key="s_end",
             )
-        run_single = st.button(
-            "🚀 Run Extraction",
-            type="primary",
-            disabled=bool(validation_error),
+
+            if max_len:
+                st.info(f"Coordinates are **1-based and inclusive**. Chromosome length of **`{chrom}`**: **{max_len:,} bp**.")
+            else:
+                st.info("Coordinates are **1-based and inclusive** (Start ≥ 1, End ≥ Start).")
+
+            validation_error = None
+            if start < 1:
+                validation_error = "Start coordinate must be at least 1."
+            elif start > end:
+                validation_error = "End coordinate must be greater than or equal to Start coordinate."
+            elif max_len and end > max_len:
+                validation_error = f"End coordinate ({end:,}) exceeds `{chrom}` length ({max_len:,} bp)."
+
+            if validation_error:
+                st.error(validation_error)
+
+            mode = st.radio(
+                "Mode",
+                ["Sequence only (seq)", "Annotation only (ann)"],
+                horizontal=True,
+            )
+            if "ann" in mode and sel_info and not sel_info.get("has_gff"):
+                st.warning(
+                    f"No GFF3 annotation file is registered for `{genome}`. "
+                    "Sequence extraction (`seq`) works independently without GFF3."
+                )
+            run_single = st.button(
+                "▶ Run Extraction",
+                type="primary",
+                disabled=bool(validation_error),
+            )
+
+    with col_side:
+        gff_label = "Available" if sel_info.get("has_gff") else "Not registered"
+        len_label = f"{max_len:,} bp" if max_len else "—"
+        st.markdown(
+            f"""
+            <div class="stage-side-card">
+                <div style="font-size:3.1rem;line-height:1.1;">🧬</div>
+                <div style="font-weight:800;font-size:1.02rem;color:#0F2933;margin-top:0.25rem;">Active Reference</div>
+                <div style="font-size:0.78rem;color:#0D9488;margin-bottom:0.85rem;font-weight:600;">Ready for indexed extraction</div>
+                <div class="stage-stat-row"><span>Genome</span><span class="stage-stat-val">{genome}</span></div>
+                <div class="stage-stat-row"><span>Chromosome</span><span class="stage-stat-val">{chrom}</span></div>
+                <div class="stage-stat-row"><span>Length</span><span class="stage-stat-val">{len_label}</span></div>
+                <div class="stage-stat-row"><span>FASTA</span><span class="stage-stat-val">{"Available" if sel_info.get("has_fasta") else "Missing"}</span></div>
+                <div class="stage-stat-row"><span>GFF3</span><span class="stage-stat-val">{gff_label}</span></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
     if run_single:
@@ -511,6 +758,45 @@ with tab_single:
         record_run(genome, f"{chrom}:{int(start)}-{int(end)}", subcmd, status_label, out_dir)
         with st.expander("View Raw CLI Output"):
             st.code((out or "") + (err or ""), language="text")
+
+    # Three bottom feature cards (from mockup)
+    f1, f2, f3 = st.columns(3)
+    f1.markdown(
+        """
+        <div class="feat-card">
+            <div class="feat-icon">⚡</div>
+            <div>
+                <p class="feat-title">Fast &amp; Efficient</p>
+                <p class="feat-desc">Indexed FASTA retrieval and adaptive IntervalTree queries keep extractions fast.</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    f2.markdown(
+        """
+        <div class="feat-card">
+            <div class="feat-icon">🛡</div>
+            <div>
+                <p class="feat-title">Accurate &amp; Reliable</p>
+                <p class="feat-desc">1-based inclusive coordinate validation prevents out-of-bounds genomic requests.</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    f3.markdown(
+        """
+        <div class="feat-card">
+            <div class="feat-icon">📊</div>
+            <div>
+                <p class="feat-title">Research Ready</p>
+                <p class="feat-desc">Separate FASTA, CSV, and PNG outputs with reproducible CLI commands.</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 # 2. Batch CSV
 with tab_batch:
@@ -553,7 +839,7 @@ with tab_batch:
             st.info(f"Ready to process **{row_count}** queries (within the 100-query limit).")
         st.dataframe(df_preview.head(10), width="stretch")
 
-        if st.button("🚀 Run Batch Extraction", type="primary", disabled=bool(missing_cols)):
+        if st.button("▶ Run Batch Extraction", type="primary", disabled=bool(missing_cols)):
             subcmd = "batch-seq" if "batch-seq" in b_mode else "batch-ann"
             with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
                 tmp.write(uploaded.getvalue())

@@ -33,7 +33,7 @@ def ensure_demo_genome_registered():
     gff_file = examples_dir / "demo_genome.gff3"
 
     if not fasta_file.exists():
-        return False
+        return f"Missing file: {fasta_file}"
 
     cmd = [
         "register",
@@ -48,8 +48,8 @@ def ensure_demo_genome_registered():
     if gff_file.exists():
         cmd.extend(["--gff", str(gff_file)])
 
-    code, _, _, _ = run_genofetch(cmd)
-    return code == 0
+    code, out, err, _ = run_genofetch(cmd)
+    return f"code={code} | stdout={out.strip()} | stderr={err.strip()}"
 
 
 ensure_demo_genome_registered()
@@ -401,6 +401,7 @@ with tab_plot:
 # 4. Registered Genomes
 with tab_genomes:
     st.markdown("#### Registered Reference Genomes")
+    st.caption(f"Auto-register status: {ensure_demo_genome_registered()}")
     code, out, err, _ = run_genofetch(["genomes"])
     items = parse_genomes(out) if code == 0 else []
     if items:
@@ -462,4 +463,3 @@ with tab_about:
     if cff.exists():
         st.markdown("#### Cite This Tool (`CITATION.cff`)")
         st.code(cff.read_text(encoding="utf-8"), language="yaml")
-        

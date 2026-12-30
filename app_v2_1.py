@@ -170,6 +170,17 @@ st.markdown(
         [data-testid="stSidebar"] {
             background: linear-gradient(180deg, #052028 0%, #072F39 68%, #0A3E4A 100%);
             border-right: 1px solid rgba(20, 184, 166, 0.22);
+            min-width: 240px !important;
+            max-width: 245px !important;
+        }
+        @media (max-width: 900px) {
+            [data-testid="stSidebar"] {
+                min-width: auto !important;
+                max-width: 100% !important;
+            }
+            .hero-banner { padding: 1.25rem 1.25rem !important; }
+            .hero-title { font-size: 1.8rem !important; }
+            .hero-svg { opacity: 0.25 !important; width: 220px !important; }
         }
         [data-testid="stSidebar"] * {
             color: #E2F1F3 !important;
@@ -349,20 +360,20 @@ st.markdown(
         /* Feature cards row */
         .feat-card {
             border: 1px solid rgba(148, 163, 184, 0.28);
-            border-radius: 14px;
-            padding: 1.05rem 1.15rem;
+            border-radius: 12px;
+            padding: 0.75rem 0.95rem;
             display: flex;
-            gap: 0.85rem;
-            align-items: flex-start;
+            gap: 0.65rem;
+            align-items: center;
             background: rgba(148, 163, 184, 0.08);
             height: 100%;
-            margin-top: 0.9rem;
+            margin-top: 0.75rem;
         }
         .feat-icon {
-            font-size: 1.4rem;
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
+            font-size: 1.05rem;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
             background: #CCFBF1;
             color: #0F766E;
             display: flex;
@@ -370,8 +381,8 @@ st.markdown(
             justify-content: center;
             flex-shrink: 0;
         }
-        .feat-title { font-weight: 700; font-size: 0.95rem; margin: 0; color: inherit; }
-        .feat-desc { font-size: 0.83rem; opacity: 0.82; margin: 0.2rem 0 0 0; line-height: 1.4; color: inherit; }
+        .feat-title { font-weight: 700; font-size: 0.9rem; margin: 0; color: inherit; }
+        .feat-desc { font-size: 0.79rem; opacity: 0.78; margin: 0.1rem 0 0 0; line-height: 1.3; color: inherit; }
 
         /* Sequence Preview & Pills */
         .dna-box {
@@ -798,9 +809,16 @@ with tab_single:
             st.success("Extraction completed successfully.")
         else:
             st.error(f"GenoFetch exited with code {code}.")
-        show_cli_box(args)
+        est_len = (int(end) - int(start) + 1) if subcmd == "seq" and code == 0 else None
+        est_ann = None
+        if out_dir and (out_dir / "annotations.csv").exists():
+            try:
+                est_ann = len(pd.read_csv(out_dir / "annotations.csv"))
+            except Exception:
+                est_ann = None
+        show_summary_card(genome, chrom, int(start), int(end), status_label, est_len, est_ann)
         extracted_len, ann_count = show_outputs(out_dir, out, expected_mode=subcmd)
-        show_summary_card(genome, chrom, int(start), int(end), status_label, extracted_len, ann_count)
+        show_cli_box(args)
         record_run(genome, f"{chrom}:{int(start)}-{int(end)}", subcmd, status_label, out_dir)
         with st.expander("View Raw CLI Output"):
             st.code((out or "") + (err or ""), language="text")
@@ -813,7 +831,7 @@ with tab_single:
             <div class="feat-icon">⚡</div>
             <div>
                 <p class="feat-title">Fast &amp; Efficient</p>
-                <p class="feat-desc">Indexed FASTA retrieval and adaptive IntervalTree queries keep extractions fast.</p>
+                <p class="feat-desc">Indexed FASTA & IntervalTree queries.</p>
             </div>
         </div>
         """,
@@ -825,7 +843,7 @@ with tab_single:
             <div class="feat-icon">🛡</div>
             <div>
                 <p class="feat-title">Accurate &amp; Reliable</p>
-                <p class="feat-desc">1-based inclusive coordinate validation prevents out-of-bounds genomic requests.</p>
+                <p class="feat-desc">1-based inclusive coordinate validation.</p>
             </div>
         </div>
         """,
@@ -837,7 +855,7 @@ with tab_single:
             <div class="feat-icon">📊</div>
             <div>
                 <p class="feat-title">Research Ready</p>
-                <p class="feat-desc">Separate FASTA, CSV, and PNG outputs with reproducible CLI commands.</p>
+                <p class="feat-desc">FASTA, CSV & PNG with CLI commands.</p>
             </div>
         </div>
         """,

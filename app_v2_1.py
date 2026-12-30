@@ -1,4 +1,4 @@
-import re
+﻿import re
 import subprocess
 import sys
 import tempfile
@@ -9,7 +9,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="GenoFetch v2.1 - Genomic Extraction Portal",
-    page_icon="🧬",
+    page_icon="ðŸ§¬",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -205,7 +205,7 @@ def show_outputs(output_dir: Path, stdout: str):
             )
             with dcols[idx % len(dcols)]:
                 st.download_button(
-                    label=f"⬇ {f.name}",
+                    label=f"â¬‡ {f.name}",
                     data=data,
                     file_name=f.name,
                     mime=mime,
@@ -247,8 +247,8 @@ def show_outputs(output_dir: Path, stdout: str):
 
 # Sidebar
 with st.sidebar:
-    st.markdown("### 🧬 GenoFetch v2.1")
-    st.caption("Tip: Switch Light / Dark mode from the top-right **⋮** menu.")
+    st.markdown("### ðŸ§¬ GenoFetch v2.1")
+    st.caption("Tip: Switch Light / Dark mode from the top-right **â‹®** menu.")
     st.divider()
     st.markdown("**Engine Highlights**")
     st.markdown(
@@ -261,7 +261,7 @@ with st.sidebar:
     st.markdown("**Quick Test CSV**")
     sample_csv = "chromosome,start,end\nchr1,1,100\nchr1,1,50\n"
     st.download_button(
-        label="📄 Download Sample Batch CSV",
+        label="ðŸ“„ Download Sample Batch CSV",
         data=sample_csv,
         file_name="genofetch_sample_queries.csv",
         mime="text/csv",
@@ -274,10 +274,10 @@ with st.sidebar:
 st.markdown(
     """
     <div class="hero-box">
-        <div class="hero-badge">v2.1.0rc1 • CLI + WEB PORTAL</div>
-        <div class="hero-title">🧬 GenoFetch Genomic Portal</div>
+        <div class="hero-badge">v2.1.0rc1 â€¢ CLI + WEB PORTAL</div>
+        <div class="hero-title">ðŸ§¬ GenoFetch Genomic Portal</div>
         <div class="hero-sub">
-            Fast, coordinate-based DNA sequence extraction, annotation lookup, and gene structure plotting—built for students, educators, and bioinformatics researchers.
+            Fast, coordinate-based DNA sequence extraction, annotation lookup, and gene structure plottingâ€”built for students, educators, and bioinformatics researchers.
         </div>
     </div>
     """,
@@ -286,12 +286,12 @@ st.markdown(
 
 # Tabs
 tab_single, tab_batch, tab_plot, tab_genomes, tab_history, tab_about = st.tabs([
-    "🔍 Single Region",
-    "📦 Batch CSV (Max 100)",
-    "📊 Gene Plot",
-    "🗂 Genomes",
-    "🕒 Recent Runs",
-    "ℹ About & Citation",
+    "ðŸ” Single Region",
+    "ðŸ“¦ Batch CSV (Max 100)",
+    "ðŸ“Š Gene Plot",
+    "ðŸ—‚ Genomes",
+    "ðŸ•’ Recent Runs",
+    "â„¹ About & Citation",
 ])
 
 # 1. Single Region
@@ -312,7 +312,7 @@ with tab_single:
             ["Sequence only (seq)", "Annotation only (ann)"],
             horizontal=True,
         )
-        run_single = st.button("🚀 Run Extraction", type="primary", disabled=(start > end))
+        run_single = st.button("ðŸš€ Run Extraction", type="primary", disabled=(start > end))
 
     if run_single:
         subcmd = "seq" if "seq" in mode else "ann"
@@ -352,7 +352,7 @@ with tab_batch:
             st.info(f"Ready to process **{row_count}** queries (within the 100-query limit).")
         st.dataframe(df_preview.head(10), width="stretch")
 
-        if st.button("🚀 Run Batch Extraction", type="primary"):
+        if st.button("ðŸš€ Run Batch Extraction", type="primary"):
             subcmd = "batch-seq" if "batch-seq" in b_mode else "batch-ann"
             with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
                 tmp.write(uploaded.getvalue())
@@ -382,7 +382,7 @@ with tab_plot:
         p_chrom = p2.text_input("Chromosome", value="chr1", key="p_chrom")
         p_start = p3.number_input("Start", min_value=1, value=1, step=1, key="p_start")
         p_end = p4.number_input("End", min_value=1, value=100, step=1, key="p_end")
-        run_plot = st.button("📈 Generate Plot", type="primary", disabled=(p_start > p_end))
+        run_plot = st.button("ðŸ“ˆ Generate Plot", type="primary", disabled=(p_start > p_end))
 
     if run_plot:
         args = ["plot", p_genome, p_chrom.strip(), str(int(p_start)), str(int(p_end))]
@@ -401,7 +401,6 @@ with tab_plot:
 # 4. Registered Genomes
 with tab_genomes:
     st.markdown("#### Registered Reference Genomes")
-    st.caption(f"Auto-register status: {ensure_demo_genome_registered()}")
     code, out, err, _ = run_genofetch(["genomes"])
     items = parse_genomes(out) if code == 0 else []
     if items:
@@ -424,7 +423,7 @@ with tab_genomes:
 # 5. Recent Runs
 with tab_history:
     st.markdown("#### Recent Output History")
-    if st.button("🔄 Refresh Recent Runs"):
+    if st.button("ðŸ”„ Refresh Recent Runs"):
         pass
     code, out, err, _ = run_genofetch(["outputs", "list", "--limit", "10"])
     if code == 0 and out.strip():
@@ -435,7 +434,7 @@ with tab_history:
             dirs = sorted([d for d in out_root.iterdir() if d.is_dir()], key=lambda p: p.stat().st_mtime, reverse=True)[:10]
             for d in dirs:
                 files = ", ".join(f.name for f in d.iterdir())
-                st.markdown(f"- **`{d.name}`** — {files}")
+                st.markdown(f"- **`{d.name}`** â€” {files}")
         else:
             st.info("No previous runs found yet.")
 
@@ -446,7 +445,7 @@ with tab_about:
         st.markdown("#### Why GenoFetch?")
         st.write(
             "Instead of downloading entire chromosomes, GenoFetch extracts exact coordinate windows "
-            "using indexed FASTA retrieval and adaptive IntervalTree annotation queries—keeping both "
+            "using indexed FASTA retrieval and adaptive IntervalTree annotation queriesâ€”keeping both "
             "CLI pipelines and browser workflows fast and reproducible."
         )
     with c2:

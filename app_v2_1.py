@@ -305,10 +305,16 @@ st.markdown(
             margin-right: 0.3rem !important;
             transition: all 0.15s ease;
         }
+        div[data-testid="stTabs"] button[aria-selected="true"],
         button[data-baseweb="tab"][aria-selected="true"] {
             background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%) !important;
             color: #FFFFFF !important;
-            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
+            border-radius: 10px !important;
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28) !important;
+        }
+        div[data-testid="stTabs"] button[aria-selected="true"] p,
+        button[data-baseweb="tab"][aria-selected="true"] p {
+            color: #FFFFFF !important;
         }
         div[data-baseweb="tab-highlight"] {
             display: none !important;
@@ -347,7 +353,7 @@ st.markdown(
             display: flex;
             gap: 0.85rem;
             align-items: flex-start;
-            background: rgba(255, 255, 255, 0.55);
+            background: rgba(148, 163, 184, 0.08);
             height: 100%;
             margin-top: 0.9rem;
         }
@@ -363,8 +369,8 @@ st.markdown(
             justify-content: center;
             flex-shrink: 0;
         }
-        .feat-title { font-weight: 700; font-size: 0.95rem; margin: 0; color: #0F172A; }
-        .feat-desc { font-size: 0.83rem; opacity: 0.78; margin: 0.2rem 0 0 0; line-height: 1.4; color: #334155; }
+        .feat-title { font-weight: 700; font-size: 0.95rem; margin: 0; color: inherit; }
+        .feat-desc { font-size: 0.83rem; opacity: 0.82; margin: 0.2rem 0 0 0; line-height: 1.4; color: inherit; }
 
         /* Sequence Preview & Pills */
         .dna-box {

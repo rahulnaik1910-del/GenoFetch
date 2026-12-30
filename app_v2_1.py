@@ -305,6 +305,7 @@ st.markdown(
             margin-right: 0.3rem !important;
             transition: all 0.15s ease;
         }
+        div[data-testid="stTabs"] [role="tab"][aria-selected="true"],
         div[data-testid="stTabs"] button[aria-selected="true"],
         button[data-baseweb="tab"][aria-selected="true"] {
             background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%) !important;
